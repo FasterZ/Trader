@@ -1,0 +1,1225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%2338bdf8'/%3E%3Ctext x='24' y='32' text-anchor='middle' font-family='Arial' font-size='22' font-weight='bold' fill='%2307101d'%3E11%3C/text%3E%3C/svg%3E">
+<title>Eleven workers, one result</title>
+<style>
+  :root {
+    --bg: #070b14; --panel: #0f1626; --panel2: #131c30; --line: #22304d; --text: #e6ebf5; --muted: #8ea0bf;
+    --sky: #38bdf8; --go: #34d399; --stop: #f87171; --wait: #fbbf24; --flat: #a5b4fc; --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { background: radial-gradient(1200px 600px at 80% -10%, #10203f 0%, transparent 60%), var(--bg); min-height: 100vh; }
+  a { color: var(--sky); }
+  .num, .v, td, .mono { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 20px 60px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .brand { display: flex; gap: 14px; align-items: center; }
+  .logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 20px;
+          background: linear-gradient(135deg, var(--sky), var(--violet)); color: #06101f; }
+  h1 { font-size: 21px; margin: 0; letter-spacing: .2px; }
+  .brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  .clocks { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .clock { display: flex; flex-direction: column; align-items: flex-end; }
+  .clock .k { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .clock .v { font-size: 15px; font-weight: 600; }
+  .pill { padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+  .pill.open { color: var(--go); border-color: #14532d; background: #06281c; }
+  .pill.closed { color: var(--wait); border-color: #5b4208; background: #2a2007; }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  .data-note { margin-bottom: 14px; padding: 11px 15px; display: flex; gap: 10px; align-items: flex-start; color: #c8d4e9; font-size: 13px; background: #101a29; }
+  .data-note .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--wait); flex: none; margin-top: 6px; box-shadow: 0 0 12px #fbbf2480; }
+  .data-note b { color: #f3d58b; }
+  .clock-warning { margin-bottom: 14px; padding: 11px 15px; color: #fecaca; background: #2a0b0b; border-color: #7f1d1d; font-size: 13px; }
+  .picker { padding: 16px; display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 12px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 9px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .seg button.on { background: var(--panel2); color: var(--text); box-shadow: inset 0 -2px 0 var(--sky); }
+  .combo { position: relative; }
+  .combo input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0a1120; color: var(--text); font: inherit; font-size: 16px; font-weight: 600; letter-spacing: .3px; text-transform: uppercase; }
+  .combo input:focus { outline: 2px solid var(--sky); outline-offset: 1px; }
+  .sugg { position: absolute; z-index: 20; left: 0; right: 0; top: 46px; background: #0c1424; border: 1px solid var(--line); border-radius: 10px; max-height: 300px; overflow: auto; box-shadow: 0 18px 40px #000a; }
+  .sugg div { padding: 8px 12px; cursor: pointer; display: flex; justify-content: space-between; gap: 10px; }
+  .sugg div:hover, .sugg div.hot { background: var(--panel2); }
+  .sugg .n { color: var(--muted); font-size: 13px; }
+  button.primary { background: linear-gradient(135deg, var(--sky), #60a5fa); color: #04121f; border: 0; border-radius: 10px; padding: 11px 18px; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  button.primary:disabled { opacity: .5; cursor: progress; }
+  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; font: inherit; cursor: pointer; }
+  button.ghost:hover { color: var(--text); border-color: #3a4d78; }
+  label.auto { color: var(--muted); font-size: 13px; display: flex; gap: 6px; align-items: center; white-space: nowrap; cursor: pointer; }
+  .chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .chips-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; margin-right: 3px; }
+  .chip { border: 1px solid var(--line); background: #0a1120; color: var(--text); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chip:hover { border-color: var(--sky); }
+  .chip small { color: var(--muted); margin-left: 5px; }
+
+  .quote { margin-top: 14px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; }
+  .quote .sym { font-weight: 800; font-size: 17px; }
+  .quote .px { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
+  .quote .feed { padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .035em; border: 1px solid #5b4208; color: var(--wait); background: #2a2007; }
+  .quote .feed.live { color: var(--go); border-color: #14532d; background: #06281c; }
+  .quote .up { color: var(--go); } .quote .dn { color: var(--stop); }
+  .quote .meta { color: var(--muted); font-size: 13px; }
+  .quote-warning { flex-basis: 100%; color: #fecaca; background: #2a0b0b; border: 1px solid #7f1d1d; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; }
+
+  .result { margin-top: 14px; padding: 18px; border-width: 1px; }
+  .result.tone-go { border-color: #14532d; box-shadow: 0 0 0 1px #14532d55, 0 20px 60px -30px #34d39966; }
+  .result.tone-wait { border-color: #5b4208; box-shadow: 0 0 0 1px #5b420855, 0 20px 60px -30px #fbbf2466; }
+  .result.tone-caution { border-color: #7c4a12; box-shadow: 0 0 0 1px #7c4a1255, 0 20px 60px -30px #fb923c66; }
+  .result.tone-stop { border-color: #7f1d1d; box-shadow: 0 0 0 1px #7f1d1d55, 0 20px 60px -30px #f8717166; }
+  .res-head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .badge { padding: 6px 13px; border-radius: 9px; font-weight: 800; letter-spacing: .06em; font-size: 14px; }
+  .tone-go .badge { background: #06281c; color: var(--go); border: 1px solid #14532d; }
+  .tone-wait .badge { background: #2a2007; color: var(--wait); border: 1px solid #5b4208; }
+  .tone-caution .badge { background: #2c1608; color: #fb923c; border: 1px solid #7c4a12; }
+  .tone-stop .badge { background: #2a0b0b; color: var(--stop); border: 1px solid #7f1d1d; }
+  .tone-flat .badge { background: #141c33; color: var(--flat); border: 1px solid #33406b; }
+  .res-head h2 { margin: 0; font-size: 20px; flex: 1 1 320px; }
+  .res-head .when { color: var(--muted); font-size: 12px; }
+  .summary { margin: 10px 0 14px; color: #c9d4ea; }
+  .decision-kicker { color: #91a7cc; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
+  .decision-meaning { margin: 12px 0 0; padding: 10px 12px; background: #152239; border: 1px solid #2b3c5b; border-radius: 9px; color: #d6e5fb; font-size: 13px; }
+  .decision-meaning strong { color: #fff; }
+  .mtf { margin: 16px 0 18px; }
+  .mtf-top { display: flex; flex-wrap: wrap; gap: 7px 12px; justify-content: space-between; align-items: center; }
+  .mtf-top h3 { margin: 0; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; }
+  .mtf-bias { font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line); background: #152139; color: #bfdbfe; }
+  .mtf-bias.long, .tf-trend.bullish { color: #6ee7b7; border-color: #14532d; background: #06281c; }
+  .mtf-bias.short, .tf-trend.bearish { color: #fda4af; border-color: #7f1d1d; background: #2a0b0b; }
+  .mtf-bias.mixed, .mtf-bias.unavailable, .tf-trend.neutral, .tf-trend.unavailable { color: #fcd882; border-color: #5b4208; background: #2a2007; }
+  .mtf-desc { color: #9bacc9; font-size: 12px; margin: 7px 0 10px; }
+  .mtf-grid { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; }
+  .tf-card { min-width: 0; background: #0a1120; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .tf-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+  .tf-name { color: #e9f1ff; font-size: 15px; font-weight: 800; }
+  .tf-trend { padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; font-size: 10px; font-weight: 800; letter-spacing: .03em; }
+  .tf-chart { display: block; width: 100%; height: 65px; margin: 6px 0; border-bottom: 1px solid #1a2540; }
+  .tf-values { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; font-size: 11.5px; }
+  .tf-values div { min-width: 0; color: var(--muted); }
+  .tf-values b { display: block; color: #dce8fa; overflow-wrap: anywhere; font-size: 12px; }
+  .tf-info { margin: 6px 0 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+  .tf-info b { color: #cfddf2; }
+  .direction { margin: 14px 0; }
+  .direction-top { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .direction-top h3 { margin: 0; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+  .direction-top span, .direction-note { color: var(--muted); font-size: 12px; }
+  .direction-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .direction-card { min-width: 0; background: #0a1120; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  .direction-card .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .direction-card .side { font-weight: 800; font-size: 14px; letter-spacing: .06em; }
+  .direction-card .side.long { color: #6ee7b7; } .direction-card .side.short { color: #fda4af; }
+  .direction-state { color: #fcd882; border: 1px solid #5b4208; background: #2a2007; padding: 2px 7px; border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .04em; }
+  .direction-state.signal { color: #8fdcff; border-color: #075985; background: #082f49; }
+  .direction-card p { margin: 7px 0 2px; font-size: 13px; }
+  .direction-card b { color: #e6f3ff; overflow-wrap: anywhere; }
+  .direction-card small { color: var(--muted); }
+  .direction-note { margin: 7px 0 0; }
+  .levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+  .lv { background: #0a1120; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 2px; }
+  .lv .k { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }
+  .lv .v { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
+  .lv .h { font-size: 12px; color: var(--muted); min-height: 1em; }
+  .lv.tone-entry .v { color: var(--sky); } .lv.tone-stop .v { color: var(--stop); } .lv.tone-target .v { color: var(--go); } .lv.tone-flat .v { color: var(--flat); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .cols h3, .odds h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .cols ul { margin: 0; padding-left: 18px; } .cols li { margin: 4px 0; }
+  .odds { margin-top: 16px; background: #0a1120; border: 1px solid var(--line); border-radius: 12px; padding: 13px; }
+  .bar { height: 14px; border-radius: 7px; overflow: hidden; display: flex; background: #1b2742; }
+  .bar i { display: block; height: 100%; }
+  .bar .t { background: var(--go); } .bar .n { background: #475569; } .bar .s { background: var(--stop); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 13px; }
+  .legend .t { color: var(--go); } .legend .s { color: var(--stop); } .legend .n { color: #94a3b8; }
+  .verdict { margin: 8px 0 2px; font-weight: 600; }
+  .meta { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+  .size { margin-top: 14px; padding: 11px 13px; border: 1px dashed var(--line); border-radius: 12px; font-size: 14px; }
+  .foot { margin-top: 14px; color: var(--muted); font-size: 12.5px; display: grid; gap: 6px; }
+  .foot details summary { cursor: pointer; }
+  .recap { margin-top: 12px; padding: 10px 12px; border-left: 3px solid var(--flat); background: #0b1222; border-radius: 6px; font-size: 14px; }
+
+  .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 26px 0 10px; }
+  .sec-head h2 { margin: 0; font-size: 17px; }
+  .prog { flex: 0 1 260px; height: 6px; border-radius: 3px; background: #1b2742; overflow: hidden; }
+  .prog i { display: block; height: 100%; width: 0; background: var(--sky); transition: width .3s; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+  .card { padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .report-tools { display: flex; gap: 8px; align-items: center; }
+  .report-tools button { padding: 5px 9px; font-size: 12px; }
+  .report-key { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+  .snapshot-note { margin-top: 12px; padding: 8px 11px; border-radius: 8px; background: #122033; color: #b8cde9; font-size: 12px; }
+  .snapshot-note.saved { background: #2a2007; color: #f6d787; }
+  .quote .stale { color: var(--wait); }
+  .card .hd { display: flex; align-items: center; gap: 9px; }
+  .card .ix { width: 26px; height: 26px; border-radius: 8px; background: #0a1120; border: 1px solid var(--line); display: grid; place-items: center; font-size: 12px; font-weight: 800; color: var(--muted); }
+  .card .nm { font-weight: 700; }
+  .card .sk { color: var(--muted); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .st { margin-left: auto; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .st.running { color: var(--sky); border-color: #0c4a6e; background: #08263a; animation: pulse 1.1s infinite; }
+  .st.done { color: var(--go); border-color: #14532d; background: #06281c; }
+  .st.limited { color: #93c5fd; border-color: #1e40af; background: #101d39; }
+  .st.blocked { color: var(--wait); border-color: #5b4208; background: #2a2007; }
+  .st.skipped { color: #94a3b8; border-color: #334155; background: #111827; }
+  .st.error { color: var(--stop); border-color: #7f1d1d; background: #2a0b0b; }
+  @keyframes pulse { 50% { opacity: .55; } }
+  .card .role { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+  .card .head { font-weight: 600; }
+  .card .body { border-top: 1px solid var(--line); padding-top: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; }
+  .card .body > * { min-width: 0; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .f { background: #0a1120; border: 1px solid #1a2540; border-radius: 9px; padding: 7px 9px; }
+  .f .k { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .f .v { font-weight: 700; font-size: 14.5px; overflow-wrap: anywhere; }
+  .f .h { font-size: 11.5px; color: var(--muted); }
+  .card ul { margin: 0; padding-left: 18px; } .card li { margin: 3px 0; }
+  .card .notes { color: var(--muted); font-size: 12.5px; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid #1a2540; border-radius: 9px; }
+  table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #1a2540; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; background: #0a1120; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  .tbl-title { font-size: 12px; color: var(--muted); margin: 0 0 4px; }
+  details.raw summary { cursor: pointer; color: var(--muted); font-size: 12.5px; }
+  pre { background: #060a12; border: 1px solid #1a2540; border-radius: 8px; padding: 10px; overflow: auto; max-height: 320px; font-size: 11.5px; color: #b6c3dc; }
+  button.more { align-self: flex-start; background: transparent; border: 0; color: var(--sky); font: inherit; font-size: 13px; cursor: pointer; padding: 0; }
+  .empty { color: var(--muted); padding: 14px; }
+  .hist { display: grid; gap: 8px; }
+  .hist button { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 11px; padding: 10px 13px; color: var(--text); font: inherit; cursor: pointer; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+  .hist button:hover { border-color: var(--sky); }
+  .hist .s { font-weight: 800; } .hist .a { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .hist .a.go { color: var(--go); } .hist .a.wait { color: var(--wait); } .hist .a.stop { color: var(--stop); } .hist .a.caution { color: #fb923c; }
+  .hist .t { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 20px; width: min(520px, 92vw); }
+  dialog::backdrop { background: #000a; }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog label { display: grid; gap: 5px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+  dialog input { padding: 9px 11px; border-radius: 9px; border: 1px solid var(--line); background: #0a1120; color: var(--text); font: inherit; }
+  dialog .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  dialog p { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  #toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #2a0b0b; color: #fecaca; border: 1px solid #7f1d1d; padding: 10px 16px; border-radius: 10px; z-index: 50; max-width: 90vw; }
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 30px; border-top: 1px solid var(--line); padding-top: 14px; }
+  @media (max-width: 860px) {
+    .picker { grid-template-columns: 1fr 1fr; } .combo { grid-column: 1 / -1; grid-row: 2; }
+    .cols { grid-template-columns: 1fr; } .clock { align-items: flex-start; }
+    .mtf-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  }
+  @media (max-width: 520px) {
+    .wrap { padding: 14px 12px 40px; }
+    .picker { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+    .picker .seg { grid-column: 1 / -1; display: flex; }
+    .picker .seg button { flex: 1; }
+    .combo { grid-row: auto; }
+    #go { grid-column: 1 / -1; width: 100%; }
+    label.auto { white-space: normal; }
+    .chips { min-width: 0; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+    .chips-label, .chip { flex: 0 0 auto; }
+    .card .hd { flex-wrap: wrap; }
+    .direction-grid { grid-template-columns: minmax(0,1fr); }
+    .mtf-grid { grid-template-columns: minmax(0,1fr); }
+    .report-tools { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo">11</div>
+      <div>
+        <h1>Eleven workers, one result</h1>
+        <p>One market workspace · 11 rule-based skill reports</p>
+      </div>
+    </div>
+    <div class="clocks">
+      <div class="clock"><span class="k">New York</span><span class="v num" id="clk-ny">—</span></div>
+      <div class="clock"><span class="k">Dhaka</span><span class="v num" id="clk-dk">—</span></div>
+      <div class="pill" id="mkt">—</div>
+    </div>
+  </header>
+
+  <div class="panel data-note"><span class="dot" aria-hidden="true"></span><span><b>Binance Spot live trades · USDT.</b> Delay varies; analysis uses closed candles. Direct access shares your IP and pair with Binance; a server relay provides fallback.</span></div>
+  <div class="panel clock-warning" id="clock-warning" role="alert">Checking the server and device clocks…</div>
+  <section class="panel picker" aria-label="Choose an asset">
+    <div class="seg" id="seg" role="tablist" aria-label="Asset type">
+      <button type="button" data-kind="crypto" class="on" role="tab" aria-selected="true">Crypto</button>
+      <button type="button" data-kind="stock" role="tab" aria-selected="false">US stock</button>
+    </div>
+    <div class="combo">
+      <input id="sym" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Symbol"
+             placeholder="BTC-USDT, ETH-USDT, AAPL, TSLA…">
+      <div id="sugg" class="sugg" hidden></div>
+    </div>
+    <button type="button" id="go" class="primary">Run all 11 workers</button>
+    <label class="auto"><input type="checkbox" id="auto" checked> Refresh every 5 min</label>
+    <button type="button" id="settings-btn" class="ghost">Settings</button>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="panel quote" id="quote" aria-label="Latest quote" hidden></section>
+  <section class="panel result" id="result" aria-live="polite" hidden></section>
+
+  <div class="sec-head">
+    <h2 id="grid-title">The 11 reports</h2>
+    <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    <div class="report-tools"><button type="button" id="expand-all" class="ghost">Expand all</button><button type="button" id="collapse-all" class="ghost">Collapse</button></div>
+  </div>
+  <p class="report-key"><b>Limited</b> = partial context or illustration, not approval · <b>Skipped</b> = not run · <b>Blocked</b> = unavailable or refused. Each card explains why.</p>
+  <div class="grid" id="grid"><div class="empty">Pick a symbol and press <b>Run all 11 workers</b>.</div></div>
+
+  <div class="sec-head"><h2>Earlier runs</h2></div>
+  <div class="hist" id="hist"><div class="empty">No saved runs yet.</div></div>
+
+  <footer>
+    <p><b>How the reports fit together.</b> Entry, exit, the crypto higher-timeframe filter and historical 5-minute replays produce the technical scenario; budget and risk check example rules. Daily scanner, news, SEC facts and congressional filings provide context, while broker and alerts describe an example ticket and saved levels. These are rule-based programs, not 11 independent AI predictions. Some skills may be blocked or not applicable to the selected asset.</p>
+    <p><b>Important limits.</b> Not financial advice. The Binance Spot trade stream can lag or disconnect; the displayed REST fallback is a snapshot, not streaming. Crypto is priced in USDT, which can differ from USD. Yahoo stock data may be delayed or rate-limited. Analysis levels are not live and a replay is not a forecast. No account is connected, no orders are placed, and alert rules are not monitored. The stock-only risk and broker skills cannot approve crypto; short scenarios are illustrative mirrors, not Spot short orders.</p>
+  </footer>
+</div>
+
+<dialog id="settings">
+  <form method="dialog" id="settings-form">
+    <h2>Settings</h2>
+    <p>Used by the budget, risk and analyst workers on the next run.</p>
+    <label>Budget (same number: USD for stock, USDT for crypto) <input type="number" id="set-budget" min="100" max="10000000" step="100" required></label>
+    <label>Max loss per trade (USD for stock, USDT for crypto) <input type="number" id="set-maxloss" min="1" max="10000000" step="1" required></label>
+    <label>SEC User-Agent: your name and email
+      <input type="text" id="set-ua" placeholder="Rahim Uddin rahim@example.com" autocomplete="off"></label>
+    <p id="set-ua-note">The SEC requires a real name and email. It is stored on this server and sent to the SEC with its requests. This preview has no login; only enter contact details on a server you trust. Leave it empty to keep SEC checks off.</p>
+    <p id="set-msg"></p>
+    <div class="row">
+      <button type="button" class="ghost" id="set-clear">Clear SEC User-Agent</button>
+      <button type="button" class="ghost" id="set-cancel">Close</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" hidden></div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const safeUrl = (u) => (/^https?:\/\//i.test(String(u || '')) ? String(u) : '#');
+const pc = (x) => (x == null ? '—' : (100 * x).toFixed(1) + '%');
+const money = (x, currency = 'USD') => {
+  if (x == null || !Number.isFinite(Number(x))) return '—';
+  x = Number(x);
+  const a = Math.abs(x);
+  if (currency === 'USDT') {
+    const decimals = a >= 0.0001 || a === 0 ? 8 : Math.max(8, Math.min(14, 3 - Math.floor(Math.log10(a))));
+    return x.toLocaleString('en-US', {maximumFractionDigits: decimals}) + ' USDT';
+  }
+  if (a >= 1000) return '$' + x.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  if (a >= 1) return '$' + x.toFixed(2);
+  if (a >= 0.01) return '$' + x.toFixed(6);
+  if (a >= 0.0001) return '$' + x.toFixed(8);
+  if (a === 0) return '$0.00000000';
+  const decimals = Math.max(8, Math.min(14, 3 - Math.floor(Math.log10(a))));
+  return '$' + x.toFixed(decimals);
+};
+const ago = (ts) => {
+  const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  if (s < 90) return 'just now';
+  if (s < 5400) return Math.round(s / 60) + ' min ago';
+  if (s < 172800) return Math.round(s / 3600) + ' h ago';
+  return Math.round(s / 86400) + ' days ago';
+};
+
+const state = {
+  data: null, kind: 'crypto', job: null, since: 0, timer: null, autoTimer: null, quoteTimer: null,
+  workers: [], status: {}, reports: {}, result: null, open: {}, symbol: null, running: false, submitting: false, cancelToken: null, hot: -1,
+  saved: false, pollFailures: 0, nextAutoAt: 0, clockIssue: 'Checking the server and device clocks…',
+  clockOffsetMs: null, clockUncertaintyMs: Infinity,
+  activeKind: null, quoteSymbol: null, quote: null, quoteError: '', quoteEpoch: 0, stream: null, streamRetry: null, streamRetries: 0, streamStatus: 'idle',
+  direct: null, directStatus: 'idle', directRetry: null, directRetries: 0, directPending: null, directPushTimer: null, directLastPush: 0,
+  relayStatus: 'idle', pairInvalid: false, quoteBusyEpoch: null,
+};
+// Estimate the server/exchange-aligned time; never silently call an unknown
+// timestamp real-time. A coarse/missing clock remains unverified.
+const marketNow = () => Date.now() + (Number.isFinite(state.clockOffsetMs) ? state.clockOffsetMs : 0);
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+function toast(msg) {
+  const t = $('#toast');
+  if (!msg) { t.hidden = true; return; }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => { t.hidden = true; }, 6000);
+}
+
+/* ---------- clocks ---------- */
+function showClockIssue(message) {
+  const wasBlocked = Boolean(state.clockIssue);
+  state.clockIssue = message;
+  const banner = $('#clock-warning');
+  banner.hidden = !message;
+  banner.textContent = message || '';
+  if (wasBlocked !== Boolean(message)) {
+    if (state.result) renderResult(state.result);
+    scheduleAuto(); // pause automatic reruns on clock mismatch; resume when resolved
+  }
+}
+async function clock() {
+  const requestStarted = Date.now();
+  try {
+    const c = await api('/api/clock');
+    const received = Date.now(), serverMs = Number(c.server_time_ms);
+    if (Number.isFinite(serverMs) && serverMs > 0) {
+      state.clockOffsetMs = serverMs - (requestStarted + received) / 2;
+      state.clockUncertaintyMs = Math.max(0, (received - requestStarted) / 2);
+    } else {
+      state.clockOffsetMs = null; state.clockUncertaintyMs = Infinity;
+    }
+    $('#clk-ny').textContent = c.new_york ? c.new_york.slice(5) + ' ET' : '—';
+    $('#clk-dk').textContent = c.dhaka;
+    const m = $('#mkt');
+    m.className = 'pill ' + (c.open === true ? 'open' : (c.open === false ? 'closed' : ''));
+    m.textContent = c.open === true ? 'NYSE open' : (c.open === false ? ('NYSE closed' + (c.reason ? ' · ' + c.reason : '')) : 'NYSE status unavailable');
+    m.title = c.next_open ? ('Next open ' + c.next_open + ' ET') : '';
+    // The server rounds its UTC clock down to a minute. Compare instants,
+    // not local timezone strings, allowing for that rounding and request lag.
+    const serverTime = Date.parse(String(c.utc || '').replace(' UTC', 'Z').replace(' ', 'T'));
+    if (!Number.isFinite(serverTime)) {
+      showClockIssue('Server clock unavailable. Verify the server and device clocks before using any trade levels.');
+    } else {
+      const diff = Number.isFinite(state.clockOffsetMs) ? Math.abs(state.clockOffsetMs) : Math.abs(received - serverTime);
+      const minutes = Math.round(diff / 60000);
+      showClockIssue(diff > 150000
+        ? `Server and device clocks differ by about ${minutes.toLocaleString('en-US')} minutes. Verify both clocks; current trade levels are hidden until they agree.`
+        : null);
+    }
+  } catch (e) {
+    showClockIssue('Cannot verify the server clock. Current trade levels are hidden until the clock can be checked.');
+  }
+}
+
+/* ---------- picker ---------- */
+function setKind(kind) {
+  state.kind = kind;
+  for (const b of document.querySelectorAll('#seg button')) {
+    const on = b.dataset.kind === kind;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  $('#sym').placeholder = kind === 'crypto' ? 'BTC-USDT, ETH-USDT, SOL-USDT…' : 'AAPL, TSLA, NVDA…';
+  chips();
+}
+function chips() {
+  const d = state.data;
+  const box = $('#chips');
+  if (!d) return;
+  const list = state.kind === 'crypto' ? d.crypto_top : d.stock_picks.map((s) => ({symbol: s, name: ''}));
+  box.innerHTML = '<span class="chips-label">Examples</span>' + list.map((c) => `<button type="button" class="chip" data-s="${esc(c.symbol)}">${esc(c.symbol)}${c.name ? `<small>${esc(c.name)}</small>` : ''}</button>`).join('');
+}
+function suggest() {
+  const box = $('#sugg');
+  const v = $('#sym').value.trim().toUpperCase();
+  if (!v || !state.data) { box.hidden = true; return; }
+  const d = state.data, out = [];
+  for (const c of d.crypto) if (c.symbol.startsWith(v) || c.name.toUpperCase().includes(v)) out.push({s: c.symbol, n: c.name, k: 'crypto'});
+  let n = 0;
+  for (const s of d.stocks) { if (s.startsWith(v)) { out.push({s, n: '', k: 'stock'}); if (++n >= 12) break; } }
+  if (n === 0) for (const s of d.stocks) { if (s.includes(v)) { out.push({s, n: '', k: 'stock'}); if (++n >= 12) break; } }
+  if (!out.length) { box.hidden = true; return; }
+  state.hot = -1;
+  box.innerHTML = out.slice(0, 14).map((o) => `<div data-s="${esc(o.s)}" data-k="${o.k}"><span>${esc(o.s)}</span><span class="n">${esc(o.n || (o.k === 'crypto' ? 'crypto · 24/7' : 'stock'))}</span></div>`).join('');
+  box.hidden = false;
+}
+function pick(sym, kind) {
+  $('#sym').value = sym; $('#sugg').hidden = true;
+  if (kind && kind !== state.kind) setKind(kind);
+}
+
+/* ---------- a run ---------- */
+function resetGrid() {
+  state.workers = []; state.status = {}; state.reports = {}; state.result = null; state.open = {};
+  $('#result').hidden = true; $('#quote').hidden = true;
+  $('#grid').innerHTML = '<div class="empty">Analysis queued. Reports will appear as each worker finishes.</div>';
+  $('#prog').style.width = '0%';
+  $('#grid-title').textContent = 'The 11 reports';
+}
+function rememberJob(j) {
+  try {
+    sessionStorage.setItem('market_last', JSON.stringify({symbol: j.symbol, kind: j.kind}));
+    if (j.cancel_token) sessionStorage.setItem('market_active', JSON.stringify({id: j.id, token: j.cancel_token, at: Date.now()}));
+    else sessionStorage.removeItem('market_active');
+  } catch (_) { /* storage is optional */ }
+}
+function forgetJob(id) {
+  try {
+    const active = JSON.parse(sessionStorage.getItem('market_active') || 'null');
+    if (active?.id === id) sessionStorage.removeItem('market_active');
+  } catch (_) { /* storage is optional */ }
+}
+function waitingResult(status) {
+  if (state.result) return;
+  const queued = status === 'queued' || status === 'cancelling';
+  const label = queued ? 'ANALYSIS QUEUED' : 'CHECKING CANDLES';
+  const title = queued ? 'Waiting for the earlier analysis to finish or stop' : 'Checking completed candles';
+  const detail = queued
+    ? 'Analysis runs are serialized for safety. The selected market’s live quote updates separately while this run waits.'
+    : 'The first candle check appears before the historical replay. It uses completed bars, not each live trade.';
+  const box = $('#result'); box.className = 'panel result tone-wait';
+  box.innerHTML = `<div class="decision-kicker">Strategy decision · ${esc(state.symbol || '')}</div><div class="res-head"><span class="badge">${label}</span><h2>${title}</h2></div><p class="summary">${detail}</p>`;
+  box.hidden = false;
+}
+async function startRun(symbol, carried = null, kindOverride = null) {
+  if (state.submitting) { toast('A request is already being submitted.'); return; }
+  const sym = String(symbol || $('#sym').value).trim();
+  if (!sym) { toast('Type a symbol first.'); return; }
+  // A new symbol or an explicit rerun supersedes only this tab's unfinished
+  // job. The server stops it cooperatively between replay/data steps and
+  // keeps pipelines serialized; a per-run token is required to supersede it.
+  const previous = state.running && state.job && state.cancelToken ? {id: state.job, token: state.cancelToken} : carried;
+  const body = {symbol: sym, kind: kindOverride || state.kind};
+  if (previous?.id && previous?.token) body.supersede = {id: previous.id, token: previous.token};
+  clearTimeout(state.autoTimer); state.nextAutoAt = 0; state.submitting = true;
+  $('#sugg').hidden = true;
+  $('#go').disabled = true; $('#go').textContent = 'Starting…';
+  try {
+    const j = await api('/api/run', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    // Re-running the same market must not tear down its trade connection.
+    const keepQuote = state.quoteSymbol === j.symbol && state.activeKind === j.kind && !state.pairInvalid;
+    clearTimeout(state.timer);
+    state.running = true; state.job = j.id; state.cancelToken = j.cancel_token || null;
+    state.since = 0; state.pollFailures = 0; state.saved = false; state.symbol = j.symbol; state.activeKind = j.kind;
+    rememberJob(j);
+    $('#sym').value = j.symbol;
+    setKind(j.kind);
+    resetGrid(); waitingResult(j.status);
+    toast(null);
+    if (keepQuote) { renderQuote(); refreshQuote(); } else startQuote();
+    poll();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    state.submitting = false; $('#go').disabled = false;
+    $('#go').textContent = state.running ? 'Run / switch symbol' : 'Run all 11 workers';
+    if (!state.running) scheduleAuto();
+  }
+}
+async function poll() {
+  const id = state.job;
+  try {
+    const j = await api(`/api/job/${id}?since=${state.since}`);
+    if (id !== state.job) return;
+    state.pollFailures = 0;
+    state.since = j.next;
+    for (const ev of j.events) apply(ev);
+    if (j.status === 'running' || j.status === 'queued' || j.status === 'cancelling') {
+      waitingResult(j.status); state.timer = setTimeout(poll, 550); return;
+    }
+    finish(j);
+  } catch (e) {
+    if (id !== state.job) return;
+    if (e.status === 404 || ++state.pollFailures >= 12) finish({status: 'error', error: 'Lost contact with this run. Please retry.'});
+    else state.timer = setTimeout(poll, 1500);
+  }
+}
+function apply(ev) {
+  if (ev.t === 'start') {
+    state.workers = ev.workers;
+    for (const w of ev.workers) state.status[w.id] = 'queued';
+    $('#grid-title').textContent = `The 11 reports for ${ev.symbol}`;
+    renderGrid();
+  } else if (ev.t === 'worker' && ev.status === 'running') {
+    state.status[ev.id] = 'running'; renderCard(ev.id);
+  } else if (ev.t === 'worker' && ev.report) {
+    state.status[ev.id] = ev.report.status; state.reports[ev.id] = ev.report; renderCard(ev.id);
+  } else if (ev.t === 'result') {
+    state.result = ev.result; renderResult(ev.result);
+  } else if (ev.t === 'error') {
+    toast(ev.message);
+  }
+  progress();
+}
+function progress() {
+  const done = state.workers.filter((w) => state.reports[w.id]).length;
+  $('#prog').style.width = (state.workers.length ? (100 * done / state.workers.length) : 0) + '%';
+}
+function scheduleAuto() {
+  clearTimeout(state.autoTimer); state.nextAutoAt = 0;
+  if (!$('#auto').checked || state.running || state.submitting || !state.symbol || state.clockIssue) return;
+  const now = marketNow(), fiveMinutes = 5 * 60 * 1000;
+  let delay = fiveMinutes;
+  if (!state.saved && state.activeKind === 'crypto') {
+    // Refresh just after the next 5m close, when entry/outcome data changes.
+    // A run that straddled a boundary is already stale; retry promptly.
+    delay = cryptoCandleBoundaryPassed(state.result, now) ? 2000
+      : Math.min(fiveMinutes, (Math.floor(now / fiveMinutes) + 1) * fiveMinutes - now + 2000);
+  }
+  state.nextAutoAt = now + delay;
+  state.autoTimer = setTimeout(() => {
+    if (!document.hidden) startRun(state.symbol, null, state.activeKind);
+    // If hidden, visibilitychange starts the overdue refresh on return.
+  }, delay);
+}
+function checkAnalysisFreshness() {
+  if (document.hidden || state.clockIssue || !state.result) return;
+  if (analysisExpired(state.result) && $('#result .badge')?.textContent !== 'DATA STALE') renderResult(state.result);
+  // Do not wait for a slow historical replay or disclosure scan to finish if
+  // a newer 5m candle has closed. Supersede the obsolete run and re-check the
+  // closed candles; the same-symbol trade stream remains connected.
+  if ($('#auto').checked && state.running && !state.submitting && !state.saved && state.activeKind === 'crypto' &&
+      cryptoCandleBoundaryPassed(state.result, marketNow() - 2000)) {
+    startRun(state.symbol, null, state.activeKind);
+  }
+}
+function finish(j) {
+  state.running = false;
+  forgetJob(state.job); state.cancelToken = null;
+  if (!state.submitting) { $('#go').disabled = false; $('#go').textContent = 'Run all 11 workers'; }
+  if (j.status === 'error' || j.status === 'cancelled') {
+    // A preliminary result is not a completed decision if the run stopped.
+    state.result = null;
+    const box = $('#result'); box.className = 'panel result tone-caution';
+    box.innerHTML = `<div class="res-head"><span class="badge">ANALYSIS INTERRUPTED</span><h2>No current strategy result</h2></div><p class="summary">${esc(j.error || 'This analysis was stopped before the reports completed.')} Run again; the quote updates separately.</p>`;
+    box.hidden = false;
+    if (j.status === 'error') toast(j.error || 'The run failed.');
+  }
+  loadRuns();
+  refreshQuote();
+  scheduleAuto();
+}
+
+/* ---------- worker cards ---------- */
+function cell(c) {
+  if (c && typeof c === 'object' && 'text' in c) return c.url ? `<a href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener noreferrer">${esc(c.text)}</a>` : esc(c.text);
+  return esc(c ?? '');
+}
+function tableHTML(t) {
+  const head = t.columns.map((c) => `<th>${esc(c)}</th>`).join('');
+  const rows = t.rows.map((r) => '<tr>' + r.map((c) => `<td>${cell(c)}</td>`).join('') + '</tr>').join('');
+  return `<div><p class="tbl-title">${esc(t.title)}${t.note ? ' · ' + esc(t.note) : ''}</p><div class="tbl-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
+function reportHTML(r) {
+  const facts = (r.facts || []).map((f) => `<div class="f"><div class="k">${esc(f.label)}</div><div class="v">${esc(f.value)}</div>${f.hint ? `<div class="h">${esc(f.hint)}</div>` : ''}</div>`).join('');
+  const lines = (r.lines || []).filter(Boolean).map((l) => `<li>${esc(l)}</li>`).join('');
+  const tables = (r.tables || []).map(tableHTML).join('');
+  const links = (r.links || []).map((l) => `<li><a href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.title)}</a></li>`).join('');
+  const notes = (r.notes || []).filter(Boolean).map((n) => `<li>${esc(n)}</li>`).join('');
+  let h = '<div class="body">';
+  if (facts) h += `<div class="facts">${facts}</div>`;
+  if (lines) h += `<ul>${lines}</ul>`;
+  if (tables) h += tables;
+  if (links) h += `<ul>${links}</ul>`;
+  if (notes) h += `<ul class="notes">${notes}</ul>`;
+  if (r.raw != null) h += `<details class="raw"><summary>Raw output</summary><pre>${esc(JSON.stringify(r.raw, null, 1))}</pre></details>`;
+  return h + '</div>';
+}
+function cardHTML(w, i) {
+  const st = state.status[w.id] || 'queued';
+  let r = state.reports[w.id];
+  // Old snapshots contained an incorrect categorical statement about House
+  // crypto disclosures. Keep the old status, but show a clear correction.
+  if (state.saved && state.activeKind === 'crypto' && w.id === 'pelosi' && r && /not spot crypto/i.test(r.headline || '')) {
+    r = {...r, headline: 'Historical version: crypto disclosures were not checked.',
+      lines: ['Correction: House filers can report crypto transactions. That older version did not match crypto assets. Run again for the limited candidate search.'], raw: null};
+  }
+  if (state.saved && state.activeKind === 'crypto' && w.id === 'analyst' && r && /SEC company facts exist for public companies/i.test(r.headline || '')) {
+    r = {...r, headline: 'Historical version: SEC company analysis was not applied to this crypto pair.',
+      lines: ['Run again for limited Binance market context; this is not crypto project-fundamentals analysis.'], raw: null};
+  }
+  const open = !!state.open[w.id];
+  const label = {queued: 'queued', running: 'working', done: 'done', limited: 'limited', blocked: 'blocked', skipped: 'skipped', error: 'error'}[st] || st;
+  const cryptoRoles = {risk: 'Independent crypto illustration; not risk approval',
+    analyst: 'Binance market context; not SEC company earnings',
+    pelosi: 'Limited search of delayed House crypto disclosures'};
+  const role = state.activeKind === 'crypto' && cryptoRoles[w.id] ? cryptoRoles[w.id] : w.role;
+  return `<article class="panel card" data-id="${esc(w.id)}">
+    <div class="hd"><span class="ix">${String(i + 1).padStart(2, '0')}</span><span class="nm">${esc(w.name)}</span><span class="sk">${esc(w.skill)}</span><span class="st ${esc(st)}">${esc(label)}</span></div>
+    <div class="role">${esc(role)}</div>
+    <div class="head">${r ? esc(r.headline) : (st === 'running' ? 'Working…' : (st === 'queued' ? 'Waiting its turn.' : '—'))}</div>
+    ${r ? `<button type="button" class="more" data-toggle="${esc(w.id)}" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Hide report' : 'Show report'}${r.seconds != null ? ' · ' + r.seconds.toFixed(1) + ' s' : ''}</button>` : ''}
+    ${r && open ? reportHTML(r) : ''}
+  </article>`;
+}
+function renderGrid() {
+  $('#grid').innerHTML = state.workers.map((w, i) => cardHTML(w, i)).join('');
+}
+function renderCard(id) {
+  const el = document.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  if (!el) return renderGrid();
+  const i = state.workers.findIndex((w) => w.id === id);
+  el.outerHTML = cardHTML(state.workers[i], i);
+}
+
+/* ---------- the result ---------- */
+function resultTimestamp(r) {
+  return Date.parse(String(r?.generated?.utc || '').replace(' UTC', 'Z').replace(' ', 'T'));
+}
+function cryptoCandleBoundaryPassed(r, now = marketNow()) {
+  if (!r || r.kind !== 'crypto' || state.saved) return false;
+  const when = resultTimestamp(r), step = 5 * 60 * 1000;
+  return Number.isFinite(when) && Math.floor(when / step) < Math.floor(now / step);
+}
+function analysisExpired(r) {
+  if (!r || state.saved || (!(r.levels || []).length && !r.direction && !r.multi_timeframe)) return false;
+  const when = resultTimestamp(r), now = marketNow();
+  const maxAge = (r.kind === 'crypto' ? 15 : 20) * 60 * 1000;
+  return !Number.isFinite(when) || now - when > maxAge || when > now + 5000 || cryptoCandleBoundaryPassed(r, now);
+}
+function miniCandles(frame) {
+  const bars = Array.isArray(frame.candles) ? frame.candles.slice(-24).filter((b) =>
+    ['o','h','l','c'].every((k) => Number.isFinite(Number(b[k]))) && Number(b.h) >= Number(b.l)) : [];
+  if (!bars.length) return '';
+  const lo = Math.min(...bars.map((b) => Number(b.l))), hi = Math.max(...bars.map((b) => Number(b.h)));
+  const span = hi - lo || Math.max(Math.abs(hi) * .0001, 1e-12);
+  const y = (p) => 4 + 56 * (hi - Number(p)) / span;
+  const width = 240, cell = width / bars.length, body = Math.max(1, cell * .55);
+  const marks = bars.map((b, i) => {
+    const x = (i + .5) * cell, yo = y(b.o), yc = y(b.c), up = Number(b.c) >= Number(b.o);
+    const color = up ? '#34d399' : '#fb7185';
+    return `<line x1="${x.toFixed(2)}" x2="${x.toFixed(2)}" y1="${y(b.h).toFixed(2)}" y2="${y(b.l).toFixed(2)}" stroke="${color}" stroke-width="1"/>
+      <rect x="${(x-body/2).toFixed(2)}" y="${Math.min(yo,yc).toFixed(2)}" width="${body.toFixed(2)}" height="${Math.max(1,Math.abs(yc-yo)).toFixed(2)}" fill="${color}"/>`;
+  }).join('');
+  return `<svg class="tf-chart" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="Last ${bars.length} completed ${esc(frame.interval)} candles; separately autoscaled">${marks}</svg>`;
+}
+function timeframeHTML(m, currency) {
+  const bias = ['LONG','SHORT','MIXED'].includes(m.bias) ? m.bias : 'UNAVAILABLE';
+  const label = bias === 'LONG' || bias === 'SHORT' ? bias + ' BIAS' : (bias === 'MIXED' ? 'MIXED' : 'INCOMPLETE');
+  let out = `<section class="mtf" aria-label="Higher-timeframe candle analysis"><div class="mtf-top"><h3>Higher-timeframe candles</h3><span class="mtf-bias ${bias.toLowerCase()}">${esc(label)}</span></div>
+    <p class="mtf-desc">${esc(m.bullish || 0)} bullish · ${esc(m.bearish || 0)} bearish · ${esc(m.neutral || 0)} neutral · ${esc(m.available || 0)}/4 available. All four are required; at least three trends must match the 5-minute breakout.</p><div class="mtf-grid">`;
+  for (const f of m.frames || []) {
+    const interval = f.interval === '1d' ? '1D · DAILY' : String(f.interval || '').toUpperCase();
+    const trend = ['BULLISH','BEARISH','NEUTRAL'].includes(f.trend) && f.status === 'done' ? f.trend : 'UNAVAILABLE';
+    out += `<article class="tf-card" data-timeframe="${esc(f.interval)}"><div class="tf-heading"><span class="tf-name">${esc(interval)}</span><span class="tf-trend ${trend.toLowerCase()}">${esc(trend)}</span></div>`;
+    if (trend === 'UNAVAILABLE' || !f.last) {
+      out += `<p class="tf-info">${esc(f.reason || 'Closed candle data is unavailable.')}</p></article>`;
+      continue;
+    }
+    out += miniCandles(f);
+    const last = f.last, price = (x) => esc(money(x, currency));
+    const disagreement = ((bias === 'LONG' && trend === 'BEARISH') || (bias === 'SHORT' && trend === 'BULLISH'))
+      ? ` · <b>Opposes ${esc(bias)} bias</b>` : (trend === 'NEUTRAL' ? ' · neutral, no directional vote' : '');
+    out += `<div class="tf-values"><div>Open<b>${price(last.open)}</b></div><div>High<b>${price(last.high)}</b></div>
+      <div>Low<b>${price(last.low)}</b></div><div>Close<b>${price(last.close)}</b></div></div>
+      <p class="tf-info">EMA20: <b>${price(f.ema20)}</b> · 3-bar slope: <b>${esc(f.slope)}</b>${disagreement}<br>
+      Prior-range break (context only): <b>${esc(f.breakout)}</b><br>Closed <b>${esc(utcTime(last.closed_utc))}</b><br>${esc(dhakaTime(last.closed_utc))}</p></article>`;
+  }
+  return out + `</div><p class="mtf-desc">Closed Binance candles only; daily boundaries use UTC. Bullish = close above EMA20 and EMA20 above its value three candles earlier; bearish = both below; otherwise neutral. Calculations use full precision; prices shown are rounded. Charts are separately autoscaled. These overlapping timeframes are not independent predictions; the existing replay uses 5-minute data and does not test this filter.</p></section>`;
+}
+function renderResult(r) {
+  const box = $('#result');
+  if (state.clockIssue) {
+    box.className = 'panel result tone-caution';
+    box.innerHTML = `<div class="res-head"><span class="badge">CLOCK CHECK</span><h2>Current levels are unavailable</h2></div>
+      <p class="summary">${esc(state.clockIssue)}</p><div class="snapshot-note">The 11 reports remain visible for inspection, but their timestamps and session assumptions may be wrong. Correct the clocks, then run the analysis again.</div>`;
+    box.hidden = false;
+    return;
+  }
+  if (analysisExpired(r)) {
+    box.className = 'panel result tone-caution';
+    const whyStale = r.kind === 'crypto'
+      ? 'A new 5-minute crypto candle closed, the analysis is too old, or its timestamp is unverified.'
+      : 'The analysis is too old or its timestamp is unverified.';
+    box.innerHTML = `<div class="res-head"><span class="badge">DATA STALE</span><h2>Analysis snapshot is out of date</h2></div>
+      <p class="summary">Current levels are hidden. ${esc(whyStale)} Run again; a live quote alone does not refresh the analysis.</p>
+      <div class="snapshot-note">The original reports remain below for inspection. No orders or alerts are sent.</div>`;
+    box.hidden = false;
+    return;
+  }
+  const tone = ['go', 'wait', 'caution', 'stop', 'flat'].includes(r.tone) ? r.tone : 'flat';
+  const currency = r.quote_currency || (r.kind === 'crypto' && String(r.symbol).endsWith('-USDT') ? 'USDT' : 'USD');
+  const fm = (value) => money(value, currency);
+  box.className = 'panel result tone-' + tone;
+  const assetLabel = r.kind === 'crypto' ? (currency === 'USDT' ? ' · Binance Spot / USDT' : ' · legacy crypto / USD') : ' · stock / USD';
+  const badge = !state.saved && r.preliminary ? 'PRELIMINARY · ' + r.action : r.action;
+  let h = `<div class="decision-kicker">Strategy decision · ${esc(r.symbol || '')}${r.multi_timeframe ? ' · 5m entry + higher timeframes' : ''}</div><div class="res-head"><span class="badge">${esc(badge)}</span><h2>${esc(r.title)}</h2>
+    <span class="when">${esc(r.generated ? r.generated.dhaka : '')}${esc(assetLabel)}</span></div>`;
+  const meanings = {
+    'LONG SIGNAL': r.multi_timeframe ? 'A 5-minute long breakout agrees with at least 3 of 4 higher-timeframe trends. Hypothetical, not an approved order.' : 'A completed candle triggered the long rule. This is a hypothetical technical signal, not an instruction or approved order.',
+    'SHORT SIGNAL': r.multi_timeframe ? 'A 5-minute short breakout agrees with at least 3 of 4 higher-timeframe trends. Hypothetical, not an ordinary Binance Spot short order.' : 'A completed candle triggered the short mirror. It is hypothetical, not an ordinary Binance Spot short order.',
+    'WAIT': r.multi_timeframe ? 'No new confirmed entry. Higher-timeframe alignment and a completed 5-minute breakout are both required.' : 'No current entry signal. A watch level alone is not a signal; wait for a completed candle.',
+    'STAND ASIDE': 'No new entry under the strategy now. Neither direction is presented as an active signal.',
+    'NO DATA': 'No reliable direction can be shown. Check the data and run the analysis again.',
+    'DATA STALE': 'The data is too old for a current signal. Run again when fresh data is available.',
+    'NOT CLEARED': 'A long rule triggered, but the risk check did not clear the example order.',
+    'MARKET CLOSED': 'The market is closed. The displayed information is reference only.'
+  };
+  const meaning = state.saved ? 'This is a historical result, not a current signal. Run the workers again for a fresh strategy state.' : meanings[r.action];
+  if (meaning) h += `<div class="decision-meaning"><strong>${state.saved ? 'Historical only.' : 'What this means.'}</strong> ${esc(meaning)}</div>`;
+  h += state.saved
+    ? '<div class="snapshot-note saved"><b>Saved historical snapshot.</b> These levels retain their original source and currency. The separate quote below or above can be a different market; run again for a fresh snapshot.</div>'
+    : '<div class="snapshot-note"><b>Analysis snapshot.</b> Entry and exit levels update only when workers run again. The quote above updates separately; no order is placed.</div>';
+  if (!state.saved && r.preliminary) h += '<div class="snapshot-note"><b>Preliminary candle check.</b> Time Machine, risk and other reports are still processing. The decision can change; no trade has been approved.</div>';
+  else if (!state.saved && (r.reports_pending || []).length) h += '<div class="snapshot-note"><b>Technical result ready.</b> Analyst and Pelosi reports are still processing; they do not determine the direction.</div>';
+  if (r.summary) h += `<p class="summary">${esc(r.summary)}</p>`;
+  if (r.direction?.sides?.length) {
+    const d = r.direction;
+    h += `<div class="direction"><div class="direction-top"><h3>Both breakout conditions</h3><span>Last 5-minute close: ${esc(d.last_close)} · ${esc(d.last_close_time)}</span></div><div class="direction-grid">`;
+    for (const side of d.sides) {
+      const historicalSignal = state.saved && side.status === 'SIGNAL';
+      const status = historicalSignal ? 'HISTORICAL SIGNAL' : side.status;
+      const detail = historicalSignal ? 'A historical trigger, not a current signal.' : side.detail;
+      h += `<div class="direction-card"><div class="row"><span class="side ${side.side === 'LONG' ? 'long' : 'short'}">${esc(side.side)}</span><span class="direction-state ${side.status === 'SIGNAL' && !state.saved ? 'signal' : ''}">${esc(status)}</span></div>
+        <p>5-minute candle closes <b>${esc(side.comparison)} ${esc(side.level)}</b>.</p><small>${esc(detail)}${side.trigger_time ? ' Trigger: ' + esc(side.trigger_time) + '.' : ''}</small></div>`;
+    }
+    h += '</div><p class="direction-note">5m entry levels roll hourly and can change. '
+      + (r.multi_timeframe ? 'A breakout also needs matching higher-timeframe trends. ' : 'This snapshot did not use the new higher-timeframe filter. ')
+      + 'Hypothetical signals are not crypto risk-approved; a short is a mirror, not an ordinary Binance Spot short.</p></div>';
+  }
+  if (r.levels && r.levels.length) {
+    h += '<div class="levels">' + r.levels.map((l) => `<div class="lv tone-${esc(l.tone)}"><span class="k">${esc(l.label)}</span><span class="v">${esc(l.value)}</span><span class="h">${esc(l.hint || '')}</span></div>`).join('') + '</div>';
+  }
+  if (r.reference && r.reference.length) {
+    h += '<div class="levels">' + r.reference.map((l) => `<div class="lv"><span class="k">${esc(l.label)}</span><span class="v">${esc(l.value)}</span><span class="h">${esc(l.hint || '')}</span></div>`).join('') + '</div>';
+  }
+  if (r.multi_timeframe) h += timeframeHTML(r.multi_timeframe, currency);
+  else if (r.kind === 'stock' && !state.saved) h += '<div class="snapshot-note">The new 1h/2h/4h/daily confluence is currently for Binance crypto. Stocks retain the existing 5-minute entry and daily scanner; Yahoo quotes may be delayed.</div>';
+  else if (r.kind === 'crypto' && state.saved) h += '<div class="snapshot-note saved">This older snapshot does not include the new higher-timeframe analysis. Run again for 1h, 2h, 4h and daily candles.</div>';
+  else if (r.kind === 'crypto') h += '<div class="snapshot-note">Higher-timeframe candles could not be calculated for this run. Check the data source and retry.</div>';
+  if (r.recap) h += `<div class="recap">${esc(r.recap)}</div>`;
+  const o = r.odds;
+  if (o) {
+    h += `<div class="odds"><h3>Time Machine · 5m only · ${esc(o.label)} · ${Number(o.replays || 10000).toLocaleString('en-US')} replays</h3>
+      <div class="bar" role="img" aria-label="target first ${pc(o.p_target)}, neither ${pc(o.p_neither)}, stop first ${pc(o.p_stop)}">
+        <i class="t" style="width:${100 * o.p_target}%"></i><i class="n" style="width:${100 * o.p_neither}%"></i><i class="s" style="width:${100 * o.p_stop}%"></i></div>
+      <div class="legend"><span class="t">Target first ${pc(o.p_target)}</span><span class="n">Neither ${pc(o.p_neither)}</span><span class="s">Stop first ${pc(o.p_stop)}</span><span>2R reference: 33% of target-or-stop hits, before costs</span></div>
+      <p class="verdict">${esc(o.verdict)}</p>
+      <p class="meta">Average ${o.avg_R >= 0 ? '+' : ''}${Number(o.avg_R).toFixed(3)}R · price at the end: median ${fm(o.median)} (90%: ${fm(o.p5)} to ${fm(o.p95)}) · entry bar ${esc(o.entry_time)} ET · pool ${esc(o.pool)} · seed ${esc(o.seed)}. Simulated from the trigger or assumed entry, not a forecast or current-position probability.${r.multi_timeframe ? ' This 5m replay does not backtest the higher-timeframe filter.' : ''}</p></div>`;
+  }
+  if (r.size) {
+    const s = r.size;
+    const unit = r.kind === 'crypto' ? 'unit' : 'share';
+    const qty = typeof s.qty === 'number' ? s.qty.toLocaleString('en-US') : s.qty;
+    h += '<div class="size"><b>Illustrative size.</b> ' + (s.refusal
+      ? esc(s.refusal)
+      : `${esc(qty)} ${unit}${s.qty === 1 ? '' : 's'} at a cost of ${fm(s.cost)}, estimated ${fm(s.max_loss)} loss if the stop fills at its price (bound by the ${esc(s.bound_by)}).`)
+      + ` <span style="color:var(--muted)">${esc(s.note || '')} Slippage or gaps may cause a larger loss.</span></div>`;
+  }
+  if (r.odds_alt && r.odds_alt.length > 1) {
+    const rows = r.odds_alt.map((a) => `<tr><td>${esc(a.label)}</td><td>${fm(a.entry)}</td><td>${fm(a.stop)}</td><td>${fm(a.target)}</td><td>${pc(a.p_target)}</td><td>${pc(a.p_stop)}</td><td>${pc(a.p_neither)}</td><td>${a.avg_R >= 0 ? '+' : ''}${Number(a.avg_R).toFixed(3)}</td><td>${esc(a.verdict)}</td></tr>`).join('');
+    h += `<details class="raw" style="margin-top:12px"><summary>Every replay for this symbol (${r.odds_alt.length})</summary>
+      <div class="tbl-wrap" style="margin-top:8px"><table><thead><tr><th>Plan</th><th>Entry</th><th>Stop</th><th>Target</th><th>Target first</th><th>Stop first</th><th>Neither</th><th>Avg R</th><th>Verdict</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
+  }
+  const why = (r.why || []).filter(Boolean), watch = (r.watch || []).filter(Boolean);
+  if (why.length || watch.length) {
+    h += '<div class="cols">';
+    if (why.length) h += `<div><h3>Why</h3><ul>${why.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    if (watch.length) h += `<div><h3>Watch</h3><ul>${watch.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+    h += '</div>';
+  }
+  const src = (r.sources || []).map((s) => `${esc(s.label)}: ${esc(s.value)}`).join(' · ');
+  const lim = (r.limits || []).map((x) => `<li>${esc(x)}</li>`).join('');
+  h += `<div class="foot">${src ? `<div>Data: ${src}</div>` : ''}${lim ? `<details><summary>Limits you should know</summary><ul>${lim}</ul></details>` : ''}</div>`;
+  box.innerHTML = h;
+  box.hidden = false;
+}
+
+/* ---------- Binance live trade relay / labeled snapshot fallback ---------- */
+function stopQuoteStream() {
+  ++state.quoteEpoch;
+  if (state.stream) state.stream.close();
+  if (state.direct) state.direct.close();
+  clearTimeout(state.streamRetry); clearTimeout(state.directRetry); clearTimeout(state.directPushTimer);
+  state.stream = null; state.streamRetry = null; state.streamRetries = 0;
+  state.direct = null; state.directRetry = null; state.directRetries = 0; state.directPending = null; state.directPushTimer = null; state.directLastPush = 0;
+  state.directStatus = 'idle'; state.relayStatus = 'idle'; state.pairInvalid = false;
+}
+function tradeRouteConnected(q) {
+  return !!q?.streaming && (q.route === 'direct' ? state.directStatus === 'connected'
+    : q.route === 'server relay' ? state.relayStatus === 'connected' : false);
+}
+function syncStreamStatus() {
+  if (state.pairInvalid) {
+    state.streamStatus = 'invalid'; state.quoteError = 'This Binance Spot/USDT pair is unavailable.';
+  } else if (document.hidden) {
+    state.streamStatus = 'paused'; state.quoteError = '';
+  } else if (state.directStatus === 'connected' || state.relayStatus === 'connected') {
+    state.streamStatus = tradeRouteConnected(state.quote) ? 'live' : 'connected'; state.quoteError = '';
+  } else if (state.directStatus === 'reconnecting' || state.relayStatus === 'reconnecting') {
+    state.streamStatus = 'reconnecting';
+    state.quoteError = 'Live streams interrupted; reconnecting. REST snapshots are not live.';
+  } else {
+    state.streamStatus = 'connecting'; state.quoteError = '';
+  }
+  renderQuote();
+}
+function startQuote() {
+  stopQuoteStream();
+  if (!state.symbol) return;
+  // Saved Yahoo -USD runs remain USD; the separately labeled live Binance
+  // quote uses the corresponding -USDT pair and is never compared to them.
+  state.quoteSymbol = state.activeKind === 'crypto'
+    ? String(state.symbol).replace(/-USD$/, '-USDT') : state.symbol;
+  state.quote = null; state.quoteError = '';
+  state.streamStatus = state.activeKind === 'crypto' ? (document.hidden ? 'paused' : 'connecting') : 'snapshot';
+  renderQuote();
+  if (!document.hidden && state.activeKind === 'crypto') {
+    // Direct minimizes proxy buffering. The server relay runs alongside it as
+    // a verified fallback, and duplicate/out-of-order exchange IDs are ignored.
+    openDirectStream(state.quoteEpoch);
+    openQuoteStream(state.quoteEpoch);
+  }
+  refreshQuote();
+}
+function parseDirectTrade(raw, pair) {
+  try {
+    const d = JSON.parse(raw), symbol = String(pair || '').replace('-', '');
+    const price = Number(d.p), qty = Number(d.q), trade = Number(d.T), event = Number(d.E), id = Number(d.a);
+    if (d.e !== 'aggTrade' || d.s !== symbol || !Number.isFinite(price) || price <= 0 ||
+        !Number.isFinite(qty) || qty <= 0 || !Number.isSafeInteger(id) || id < 0 ||
+        !Number.isSafeInteger(trade) || !Number.isSafeInteger(event) || Math.min(trade,event) < 946684800000 ||
+        Math.max(trade,event) > marketNow() + 150000 || trade > event + 5000) return null;
+    return {symbol: pair, exchange_symbol: symbol, price, currency: 'USDT', time: new Date(trade).toISOString(),
+      trade_time_ms: trade, event_time_ms: event, aggregate_trade_id: id, source: 'Binance Spot aggregate trades',
+      streaming: true, route: 'direct', browser_received_ms: Date.now()};
+  } catch (_) { return null; }
+}
+function acceptTrade(q, route) {
+  if (state.pairInvalid || q.symbol !== state.quoteSymbol || q.currency !== 'USDT' || !Number.isFinite(q.price) || q.price <= 0 ||
+      !Number.isSafeInteger(q.aggregate_trade_id) || q.aggregate_trade_id < 0 || !Number.isFinite(q.event_time_ms)) return;
+  q.route = route; q.browser_received_ms = q.browser_received_ms || Date.now();
+  applyQuote(q); syncStreamStatus();
+}
+function queueDirectTrade(q, epoch) {
+  // Render at most 10 times/second, always using the newest received tick.
+  // The first tick is immediate; a final isolated tick is not left waiting.
+  if (state.directPending && q.aggregate_trade_id <= state.directPending.aggregate_trade_id) return;
+  state.directPending = q;
+  const flush = () => {
+    state.directPushTimer = null;
+    if (state.quoteEpoch !== epoch || !state.directPending) return;
+    const latest = state.directPending; state.directPending = null; state.directLastPush = Date.now();
+    acceptTrade(latest, 'direct');
+  };
+  const delay = Math.max(0, 100 - (Date.now() - state.directLastPush));
+  if (!delay) { clearTimeout(state.directPushTimer); flush(); }
+  else if (!state.directPushTimer) state.directPushTimer = setTimeout(flush, delay);
+}
+function openDirectStream(epoch) {
+  if (state.quoteEpoch !== epoch || document.hidden || state.pairInvalid) return;
+  if (!/^[A-Z0-9]{1,20}-USDT$/.test(state.quoteSymbol || '')) return;
+  state.directStatus = 'connecting'; syncStreamStatus();
+  let ws;
+  try {
+    ws = new WebSocket('wss://data-stream.binance.vision/ws/' + state.quoteSymbol.replace('-', '').toLowerCase() + '@aggTrade');
+  } catch (_) {
+    state.directStatus = 'reconnecting'; syncStreamStatus();
+    state.directRetry = setTimeout(() => openDirectStream(epoch), 3000); return;
+  }
+  state.direct = ws;
+  ws.onopen = () => {
+    if (state.quoteEpoch !== epoch || state.pairInvalid || state.direct !== ws) return;
+    state.directStatus = 'connected'; syncStreamStatus();
+  };
+  ws.onmessage = (event) => {
+    if (state.quoteEpoch !== epoch || state.pairInvalid || state.direct !== ws) return;
+    const q = parseDirectTrade(event.data, state.quoteSymbol);
+    if (!q) return;
+    state.directStatus = 'connected'; state.directRetries = 0;
+    queueDirectTrade(q, epoch);
+  };
+  ws.onerror = () => { try { ws.close(); } catch (_) {} };
+  ws.onclose = () => {
+    if (state.quoteEpoch !== epoch || state.pairInvalid) return;
+    state.direct = null; state.directStatus = 'reconnecting'; syncStreamStatus();
+    if (!tradeRouteConnected(state.quote)) refreshQuote();
+    const delay = Math.min(30000, 1000 * 2 ** Math.min(state.directRetries++, 5));
+    clearTimeout(state.directRetry);
+    state.directRetry = setTimeout(() => openDirectStream(epoch), delay);
+  };
+}
+function openQuoteStream(epoch) {
+  if (state.quoteEpoch !== epoch || document.hidden || state.pairInvalid) return;
+  state.relayStatus = 'connecting'; syncStreamStatus();
+  const stream = new EventSource('/api/stream?symbol=' + encodeURIComponent(state.quoteSymbol));
+  state.stream = stream;
+  stream.addEventListener('status', (ev) => {
+    if (state.quoteEpoch !== epoch) return;
+    try {
+      const st = JSON.parse(ev.data);
+      if (st.state === 'invalid') {
+        state.pairInvalid = true; state.quote = null; stream.close();
+        if (state.direct) state.direct.close();
+        clearTimeout(state.directRetry); clearTimeout(state.streamRetry); clearTimeout(state.directPushTimer);
+      } else if (st.state === 'connected') {
+        state.relayStatus = 'connected'; state.streamRetries = 0;
+      } else if (st.state === 'reconnecting' || st.state === 'restart') {
+        state.relayStatus = 'reconnecting';
+        if (!tradeRouteConnected(state.quote)) refreshQuote();
+      } else if (st.state === 'connecting') state.relayStatus = 'connecting';
+      syncStreamStatus();
+    } catch (_) { /* malformed status is ignored */ }
+  });
+  stream.addEventListener('trade', (ev) => {
+    if (state.quoteEpoch !== epoch || state.pairInvalid) return;
+    try {
+      const q = JSON.parse(ev.data);
+      state.relayStatus = 'connected'; state.streamRetries = 0;
+      q.browser_received_ms = Date.now();
+      acceptTrade(q, 'server relay');
+    } catch (_) { /* malformed ticks are ignored */ }
+  });
+  stream.onerror = () => {
+    if (state.quoteEpoch !== epoch || state.pairInvalid) return;
+    stream.close(); state.stream = null; state.relayStatus = 'reconnecting'; syncStreamStatus();
+    if (!tradeRouteConnected(state.quote)) refreshQuote();
+    const delay = Math.min(30000, 1000 * 2 ** Math.min(state.streamRetries++, 5));
+    clearTimeout(state.streamRetry);
+    state.streamRetry = setTimeout(() => openQuoteStream(epoch), delay);
+  };
+}
+function applyQuote(q) {
+  const old = state.quote;
+  if (old && old.symbol === q.symbol && old.streaming && q.streaming &&
+      Number.isSafeInteger(old.aggregate_trade_id) && Number.isSafeInteger(q.aggregate_trade_id)) {
+    if (q.aggregate_trade_id < old.aggregate_trade_id) return;
+    if (q.aggregate_trade_id === old.aggregate_trade_id) {
+      // The same exchange event may arrive over both paths. Transfer it to
+      // the surviving route only if its previous route is disconnected.
+      if (!tradeRouteConnected(old) && tradeRouteConnected(q) && old.price === q.price &&
+          old.trade_time_ms === q.trade_time_ms && old.event_time_ms === q.event_time_ms) {
+        state.quote = {...old, route: q.route, browser_received_ms: q.browser_received_ms};
+      }
+      return;
+    }
+  }
+  if (old && old.symbol === q.symbol && !q.streaming && old.streaming &&
+      ((tradeRouteConnected(old) && old.browser_received_ms && Date.now() - old.browser_received_ms < 5000 &&
+        marketNow() - Number(old.event_time_ms) <= 2000) ||
+       Date.parse(old.time || '') > Date.parse(q.time || ''))) {
+    // Update separate 24h statistics without replacing a fast, connected
+    // streaming trade (or replacing a newer trade with an older snapshot).
+    state.quote = {...q, ...old, change_pct: q.change_pct, open24h: q.open24h,
+                   high: q.high, low: q.low, stats_time: q.stats_time, change_basis: q.change_basis};
+  } else if (old && old.symbol === q.symbol) {
+    const oldTime = Date.parse(old.time || ''), newTime = Date.parse(q.time || '');
+    if (Number.isFinite(oldTime) && Number.isFinite(newTime) && newTime < oldTime) return;
+    state.quote = {...old, ...q};
+  } else state.quote = q;
+  renderQuote();
+}
+async function refreshQuote() {
+  if (!state.quoteSymbol || document.hidden || state.pairInvalid || state.quoteBusyEpoch === state.quoteEpoch) return;
+  const symbol = state.quoteSymbol, kind = state.activeKind, epoch = state.quoteEpoch;
+  state.quoteBusyEpoch = epoch;
+  try {
+    const q = await api('/api/quote?symbol=' + encodeURIComponent(symbol) + '&kind=' + encodeURIComponent(kind));
+    if (state.quoteEpoch !== epoch || state.pairInvalid || q.symbol !== symbol) return;
+    if (kind === 'crypto' && q.currency !== 'USDT') throw new Error('The snapshot was not quoted in USDT.');
+    if (state.streamStatus !== 'reconnecting' && state.streamStatus !== 'invalid') state.quoteError = '';
+    applyQuote(q);
+    if (kind === 'crypto') syncStreamStatus();
+  } catch (e) {
+    if (state.quoteEpoch !== epoch || state.pairInvalid) return;
+    if (state.directStatus !== 'connected' && state.relayStatus !== 'connected') state.quoteError = 'Snapshot unavailable: ' + e.message;
+    renderQuote();
+  } finally {
+    if (state.quoteBusyEpoch === epoch) state.quoteBusyEpoch = null;
+  }
+}
+function quoteNeedsFallback() {
+  if (state.activeKind !== 'crypto' || document.hidden || state.pairInvalid || !state.quoteSymbol) return false;
+  const q = state.quote;
+  if (!tradeRouteConnected(q) || state.streamStatus !== 'live') return true;
+  const received = Number(q.browser_received_ms), event = Number(q.event_time_ms);
+  return !Number.isFinite(received) || !Number.isFinite(event) ||
+    Date.now() - received > 5000 || marketNow() - event > 2000;
+}
+function utcTime(value) {
+  const t = value ? new Date(value) : null;
+  return t && !isNaN(t.getTime()) ? t.toISOString().slice(0,16).replace('T',' ') + ' UTC' : 'timestamp unavailable';
+}
+function dhakaTime(value) {
+  const t = value ? new Date(value) : null;
+  return t && !isNaN(t.getTime())
+    ? t.toLocaleString('en-GB', {timeZone: 'Asia/Dhaka', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'}) + ' Dhaka'
+    : 'timestamp unavailable';
+}
+function renderQuote() {
+  if (!state.quoteSymbol) return;
+  const box = $('#quote'), q = state.quote, crypto = state.activeKind === 'crypto';
+  const tradeMs = q?.time ? Date.parse(q.time) : NaN;
+  const age = Number.isFinite(tradeMs) ? (marketNow() - tradeMs) / 1000 : Infinity;
+  const preciseClock = !state.clockIssue && Number.isFinite(state.clockOffsetMs) && state.clockUncertaintyMs <= 1000;
+  const receivedMs = Number(q?.browser_received_ms), eventMs = Number(q?.event_time_ms);
+  const canMeasure = preciseClock && q?.streaming && Number.isFinite(receivedMs) && Number.isFinite(eventMs);
+  const deliveryMs = canMeasure ? receivedMs + state.clockOffsetMs - eventMs : NaN;
+  const receiving = Number.isFinite(receivedMs) && Date.now() - receivedMs <= 5000;
+  const delayed = canMeasure && deliveryMs > 2000 && receiving;
+  const invalidTime = state.clockIssue || age < -5 || (canMeasure && deliveryMs < -(state.clockUncertaintyMs + 1000));
+  const fresh = Number.isFinite(age) && age >= -5 && age <= (crypto ? 5 : 20 * 60) && !invalidTime && !delayed;
+  const live = crypto && state.streamStatus === 'live' && q?.streaming && fresh && canMeasure;
+  let label = crypto ? 'CONNECTING' : 'STOCK SNAPSHOT';
+  if (live) label = 'LIVE · BINANCE SPOT';
+  else if (crypto && state.streamStatus === 'invalid') label = 'PAIR UNAVAILABLE';
+  else if (crypto && state.streamStatus === 'paused') label = 'STREAM PAUSED';
+  else if (crypto && ['reconnecting', 'restart'].includes(state.streamStatus)) label = 'RECONNECTING';
+  else if (crypto && q?.streaming && invalidTime) label = 'TIME UNVERIFIED';
+  else if (crypto && q?.streaming && delayed) label = 'DELAYED · BINANCE';
+  else if (crypto && q?.streaming && age > 5) label = 'NO RECENT TRADE';
+  else if (crypto && q?.streaming && !canMeasure) label = 'TIME UNVERIFIED';
+  else if (crypto && q && !q.streaming) label = 'REST SNAPSHOT';
+  else if (crypto && state.streamStatus === 'connected') label = 'CONNECTED · WAITING FOR TRADE';
+  let warning = '';
+  const r = state.result;
+  if (q && fresh && !state.saved && r && !analysisExpired(r) && r.symbol === q.symbol &&
+      (r.quote_currency || (r.kind === 'crypto' ? 'USD' : 'USD')) === (q.currency || 'USD') &&
+      ['LONG SIGNAL', 'SHORT SIGNAL'].includes(r.action)) {
+    const stop = (r.levels || []).find((l) => l.tone === 'stop')?.price;
+    const target = (r.levels || []).find((l) => l.tone === 'target')?.price;
+    const long = r.action === 'LONG SIGNAL';
+    if (typeof stop === 'number' && (long ? q.price <= stop : q.price >= stop)) warning = 'The latest trade is at or beyond the illustrative stop.';
+    else if (typeof target === 'number' && (long ? q.price >= target : q.price <= target)) warning = 'The latest trade is at or beyond the illustrative target.';
+  }
+  let h = `<span class="sym">${esc(state.quoteSymbol)}</span><span class="feed ${live ? 'live' : ''}">${esc(label)}</span>`;
+  if (q) {
+    const cls = q.change_pct == null ? '' : (q.change_pct >= 0 ? 'up' : 'dn');
+    h += `<span class="px num">${esc(money(q.price, q.currency || 'USD'))}</span>`;
+    if (q.change_pct != null) {
+      const changeLabel = crypto ? 'rolling 24h stats snapshot' : 'vs previous close';
+      h += `<span class="num ${cls}">${q.change_pct >= 0 ? '+' : ''}${Number(q.change_pct).toFixed(2)}% <small>${esc(changeLabel)}</small></span>`;
+    }
+    const source = crypto ? (q.streaming ? 'Binance aggregate trade · ' + (q.route === 'direct' ? 'direct' : 'server relay') : 'Binance REST snapshot') : (q.source || 'Yahoo snapshot') + ' · may be delayed';
+    const ageLabel = Number.isFinite(age) ? ` · ${Math.max(0, age).toFixed(1)}s old` : '';
+    const latency = canMeasure ? ` · estimated exchange-to-browser delivery ${Math.max(0, deliveryMs) < 1000 ? Math.round(Math.max(0, deliveryMs)) + ' ms' : (Math.max(0, deliveryMs) / 1000).toFixed(1) + ' s'} (clock-dependent)` : (q.streaming ? ' · delivery time unverified' : '');
+    h += `<span class="meta ${fresh ? '' : 'stale'}">Last trade: ${esc(dhakaTime(q.time))}${esc(ageLabel)} · ${esc(source)}${esc(latency)}${crypto && q.stats_time ? ' · 24h stats as of ' + esc(dhakaTime(q.stats_time)) : ''}${!crypto && q.prev_close != null ? ' · previous close ' + esc(money(q.prev_close)) : ''}${!fresh ? ' · STALE OR UNVERIFIED' : ''}</span>`;
+  } else h += '<span class="meta stale">Waiting for a quote.</span>';
+  if (state.quoteError) h += `<span class="meta stale">${esc(state.quoteError)}</span>`;
+  if (warning) h += `<span class="quote-warning">${esc(warning)} The analysis uses closed bars and may not reflect this trade yet. Verify independently.</span>`;
+  box.innerHTML = h; box.hidden = false;
+}
+
+/* ---------- history ---------- */
+async function loadRuns() {
+  try {
+    const j = await api('/api/runs');
+    const box = $('#hist');
+    if (!j.runs.length) { box.innerHTML = '<div class="empty">No saved runs yet.</div>'; return; }
+    box.innerHTML = j.runs.map((r) => `<button type="button" data-run="${esc(r.id)}" data-s="${esc(r.symbol)}" data-k="${esc(r.kind)}"><span class="s">${esc(r.symbol)}</span>
+      <span class="a ${esc(r.tone || '')}">${esc(r.action || '—')}</span><span>${esc(r.title || '')}</span>
+      <span class="t">${esc(r.generated || '')} · ${esc(ago(r.created))}</span></button>`).join('');
+  } catch (e) { /* history is not critical */ }
+}
+async function loadRun(id) {
+  if (state.running || state.submitting) { toast('Finish the current analysis before opening a saved run.'); return; }
+  try {
+    const d = await api('/api/runs/' + encodeURIComponent(id));
+    clearTimeout(state.autoTimer);
+    state.symbol = d.symbol; state.activeKind = d.kind; state.job = null; state.saved = true;
+    $('#sym').value = d.symbol; $('#sugg').hidden = true; setKind(d.kind);
+    resetGrid();
+    const meta = {scanner: ['Scanner', 'trader-scanner'], news: ['News', 'trader-news'], entry: ['Entry', 'trader-entry'], exit: ['Exit', 'trader-exit'], timemachine: ['Time Machine', 'trader-timemachine'], budget: ['Budget', 'trader-budget'], risk: ['Risk', 'trader-risk'], broker: ['Broker', 'trader-broker'], alerts: ['Alerts', 'trader-alerts'], analyst: ['Analyst', 'trader-analyst'], pelosi: ['Pelosi', 'trader-pelosi']};
+    const order = Object.keys(meta);
+    state.workers = order.filter((k) => d.reports[k]).map((k) => ({id: k, name: meta[k][0], skill: meta[k][1], role: ''}));
+    for (const k of Object.keys(d.reports)) { state.reports[k] = d.reports[k]; state.status[k] = d.reports[k].status; }
+    $('#grid-title').textContent = `The 11 reports for ${d.symbol} (saved run)`;
+    renderGrid(); progress();
+    state.result = d.result; renderResult(d.result);
+    startQuote();
+    scheduleAuto();
+  } catch (e) { toast(e.message); }
+}
+
+/* ---------- settings ---------- */
+async function openSettings() {
+  try {
+    const s = await api('/api/settings');
+    $('#set-budget').value = s.budget; $('#set-maxloss').value = s.max_loss; $('#set-ua').value = '';
+    $('#set-ua').placeholder = s.sec_user_agent_set ? ('saved: ' + s.sec_user_agent_masked + ' (type a new one to replace it)') : 'Rahim Uddin rahim@example.com';
+    $('#set-msg').textContent = '';
+    $('#settings').showModal();
+  } catch (e) { toast(e.message); }
+}
+async function saveSettings(clearUa) {
+  const body = {budget: Number($('#set-budget').value), max_loss: Number($('#set-maxloss').value)};
+  if (clearUa) body.sec_user_agent = ''; else if ($('#set-ua').value.trim()) body.sec_user_agent = $('#set-ua').value.trim();
+  try {
+    const s = await api('/api/settings', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    $('#set-budget').value = s.budget; $('#set-maxloss').value = s.max_loss; $('#set-ua').value = '';
+    $('#set-msg').textContent = (s.problems && s.problems.length ? s.problems.join(' · ') + '. ' : '') + 'Saved. It applies to the next run.';
+    $('#set-ua').placeholder = s.sec_user_agent_set ? ('saved: ' + s.sec_user_agent_masked + ' (type a new one to replace it)') : 'Rahim Uddin rahim@example.com';
+  } catch (e) { $('#set-msg').textContent = e.message; }
+}
+
+/* ---------- wiring ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button, .sugg div');
+  if (!t) { $('#sugg').hidden = true; return; }
+  if (t.dataset.kind) return setKind(t.dataset.kind);
+  if (t.classList.contains('chip')) return startRun(t.dataset.s);
+  if (t.closest('#sugg')) return pick(t.dataset.s, t.dataset.k);
+  if (t.id === 'go') return startRun();
+  if (t.id === 'settings-btn') return openSettings();
+  if (t.id === 'set-cancel') return $('#settings').close();
+  if (t.id === 'set-clear') return saveSettings(true);
+  if (t.id === 'expand-all' || t.id === 'collapse-all') {
+    const open = t.id === 'expand-all';
+    for (const w of state.workers) state.open[w.id] = open;
+    return renderGrid();
+  }
+  if (t.dataset.toggle) {
+    const id = t.dataset.toggle;
+    state.open[id] = !state.open[id];
+    return renderCard(id);
+  }
+  if (t.dataset.run) return loadRun(t.dataset.run);
+});
+$('#settings-form').addEventListener('submit', (e) => { e.preventDefault(); saveSettings(false); });
+$('#sym').addEventListener('input', suggest);
+$('#sym').addEventListener('focus', suggest);
+$('#sym').addEventListener('keydown', (e) => {
+  const box = $('#sugg'), items = [...box.querySelectorAll('div')];
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    if (box.hidden || !items.length) return;
+    e.preventDefault();
+    state.hot = (state.hot + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    items.forEach((el, i) => el.classList.toggle('hot', i === state.hot));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (!box.hidden) {
+      const typed = $('#sym').value.trim().toUpperCase();
+      const exact = items.find((it) => it.dataset.s === typed);
+      const cryptoMatch = items.some((it) => it.dataset.k === 'crypto' && it.dataset.s === typed + '-USDT');
+      const chosen = state.hot >= 0 ? items[state.hot] : (exact && !(state.kind === 'crypto' && cryptoMatch) ? exact : null);
+      if (chosen) pick(chosen.dataset.s, chosen.dataset.k);
+    }
+    startRun();
+  } else if (e.key === 'Escape') box.hidden = true;
+});
+$('#auto').addEventListener('change', scheduleAuto);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (state.activeKind === 'crypto') { stopQuoteStream(); state.streamStatus = 'paused'; renderQuote(); }
+  } else {
+    clock();
+    if (state.activeKind === 'crypto') startQuote(); else refreshQuote();
+    if ($('#auto').checked && !state.running && state.nextAutoAt && marketNow() >= state.nextAutoAt) startRun(state.symbol, null, state.activeKind);
+  }
+});
+
+(async function boot() {
+  clock(); setInterval(clock, 30000);
+  // Start the feed and analysis immediately; a slow symbol catalog or
+  // history request must not hold up the live quote. On reload, supersede
+  // this tab's own unfinished job rather than queueing behind it.
+  let last = null, active = null;
+  try {
+    last = JSON.parse(sessionStorage.getItem('market_last') || 'null');
+    active = JSON.parse(sessionStorage.getItem('market_active') || 'null');
+    if (!active || !Number.isFinite(active.at) || Date.now() - active.at > 10 * 60 * 1000) active = null;
+  } catch (_) { /* storage is optional */ }
+  setKind(last?.kind === 'stock' ? 'stock' : 'crypto');
+  api('/api/symbols').then((data) => { state.data = data; chips(); })
+    .catch((e) => toast('Could not load the symbol list: ' + e.message));
+  loadRuns();
+  setInterval(refreshQuote, 45000); // separately timestamped 24h statistics
+  setInterval(() => {
+    if (quoteNeedsFallback()) refreshQuote();
+  }, 5000); // snapshots while streams are interrupted, delayed or not delivering
+  setInterval(() => { if (!document.hidden && state.quoteSymbol) renderQuote(); }, 1000); // quote age/staleness
+  setInterval(checkAnalysisFreshness, 1000);
+  // Start a fresh analysis, not a saved historical snapshot.
+  await startRun(typeof last?.symbol === 'string' && last.symbol ? last.symbol : 'BTC-USDT', active);
+})();
+</script>
+</body>
+</html>

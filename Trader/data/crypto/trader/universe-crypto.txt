@@ -1,0 +1,37 @@
+BTC-USD|Bitcoin
+ETH-USD|Ethereum
+BNB-USD|BNB
+XRP-USD|XRP
+SOL-USD|Solana
+TRX-USD|TRON
+ZEC-USD|Zcash
+DOGE-USD|Dogecoin
+XMR-USD|Monero
+WBT-USD|WhiteBIT Coin
+LINK-USD|Chainlink
+ADA-USD|Cardano
+XLM-USD|Stellar
+BCH-USD|Bitcoin Cash
+NEAR-USD|NEAR Protocol
+LTC-USD|Litecoin
+AVAX-USD|Avalanche
+GRAM-USD|Gram (prev. Toncoin)
+HBAR-USD|Hedera
+SHIB-USD|Shiba Inu
+QNT-USD|Quant
+AAVE-USD|Aave
+ENA-USD|Ethena
+ONDO-USD|Ondo
+HTX-USD|HTX DAO
+DOT-USD|Polkadot
+ICP-USD|Internet Computer
+WLD-USD|Worldcoin
+ETC-USD|Ethereum Classic
+NIGHT-USD|Midnight
+KCS-USD|KuCoin
+PIEVERSE-USD|Pieverse
+ALGO-USD|Algorand
+ATOM-USD|Cosmos Hub
+INJ-USD|Injective
+CAKE-USD|PancakeSwap
+ETHFI-USD|Ether.fi

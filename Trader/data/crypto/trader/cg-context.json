@@ -1,0 +1,392 @@
+{
+ "BTC-USD": {
+  "id": "bitcoin",
+  "symbol": "BTC",
+  "name": "Bitcoin",
+  "mcap": 1138952279545,
+  "price": 56625,
+  "vol": 29679381976,
+  "c24": -5.47299,
+  "c7": -6.6075
+ },
+ "ETH-USD": {
+  "id": "ethereum",
+  "symbol": "ETH",
+  "name": "Ethereum",
+  "mcap": 193396769297,
+  "price": 1581.9,
+  "vol": 9990730227,
+  "c24": -5.28643,
+  "c7": -6.7801
+ },
+ "BNB-USD": {
+  "id": "binancecoin",
+  "symbol": "BNB",
+  "name": "BNB",
+  "mcap": 71058767063,
+  "price": 540.43,
+  "vol": 573852277,
+  "c24": -4.82823,
+  "c7": -3.0746
+ },
+ "XRP-USD": {
+  "id": "ripple",
+  "symbol": "XRP",
+  "name": "XRP",
+  "mcap": 57188664514,
+  "price": 0.900451,
+  "vol": 1736800377,
+  "c24": -4.80271,
+  "c7": -5.8199
+ },
+ "SOL-USD": {
+  "id": "solana",
+  "symbol": "SOL",
+  "name": "Solana",
+  "mcap": 40117239590,
+  "price": 67.67,
+  "vol": 2933640877,
+  "c24": -6.47192,
+  "c7": -4.5159
+ },
+ "TRX-USD": {
+  "id": "tron",
+  "symbol": "TRX",
+  "name": "TRON",
+  "mcap": 27399253042,
+  "price": 0.288192,
+  "vol": 267475091,
+  "c24": -0.74741,
+  "c7": -5.1157
+ },
+ "ZEC-USD": {
+  "id": "zcash",
+  "symbol": "ZEC",
+  "name": "Zcash",
+  "mcap": 12356270861,
+  "price": 724.01,
+  "vol": 580677156,
+  "c24": -9.28333,
+  "c7": -4.3478
+ },
+ "DOGE-USD": {
+  "id": "dogecoin",
+  "symbol": "DOGE",
+  "name": "Dogecoin",
+  "mcap": 8762240889,
+  "price": 0.055819,
+  "vol": 364697539,
+  "c24": -6.18735,
+  "c7": -1.4644
+ },
+ "XMR-USD": {
+  "id": "monero",
+  "symbol": "XMR",
+  "name": "Monero",
+  "mcap": 7037374239,
+  "price": 373.5,
+  "vol": 60820522,
+  "c24": -5.99225,
+  "c7": -27.3162
+ },
+ "WBT-USD": {
+  "id": "whitebit",
+  "symbol": "WBT",
+  "name": "WhiteBIT Coin",
+  "mcap": 6834737496,
+  "price": 57.65,
+  "vol": 106439787,
+  "c24": -4.81435,
+  "c7": -2.5508
+ },
+ "LINK-USD": {
+  "id": "chainlink",
+  "symbol": "LINK",
+  "name": "Chainlink",
+  "mcap": 6612636426,
+  "price": 8.63,
+  "vol": 216899975,
+  "c24": -3.47705,
+  "c7": -6.3862
+ },
+ "ADA-USD": {
+  "id": "cardano",
+  "symbol": "ADA",
+  "name": "Cardano",
+  "mcap": 5261571329,
+  "price": 0.139991,
+  "vol": 258477952,
+  "c24": -5.4691,
+  "c7": -5.8246
+ },
+ "XLM-USD": {
+  "id": "stellar",
+  "symbol": "XLM",
+  "name": "Stellar",
+  "mcap": 4141179009,
+  "price": 0.11658,
+  "vol": 86931324,
+  "c24": -5.6873,
+  "c7": -9.2476
+ },
+ "BCH-USD": {
+  "id": "bitcoin-cash",
+  "symbol": "BCH",
+  "name": "Bitcoin Cash",
+  "mcap": 4104626496,
+  "price": 204.0,
+  "vol": 90700062,
+  "c24": -4.88385,
+  "c7": -1.4932
+ },
+ "NEAR-USD": {
+  "id": "near",
+  "symbol": "NEAR",
+  "name": "NEAR Protocol",
+  "mcap": 3983109355,
+  "price": 3.03,
+  "vol": 809244242,
+  "c24": -2.62961,
+  "c7": 0.2134
+ },
+ "LTC-USD": {
+  "id": "litecoin",
+  "symbol": "LTC",
+  "name": "Litecoin",
+  "mcap": 3125806621,
+  "price": 40.13,
+  "vol": 209602468,
+  "c24": -6.97722,
+  "c7": -8.1303
+ },
+ "AVAX-USD": {
+  "id": "avalanche-2",
+  "symbol": "AVAX",
+  "name": "Avalanche",
+  "mcap": 2741321059,
+  "price": 6.13,
+  "vol": 129639107,
+  "c24": -5.21928,
+  "c7": -8.0382
+ },
+ "GRAM-USD": {
+  "id": "the-open-network",
+  "symbol": "GRAM",
+  "name": "Gram (prev. Toncoin)",
+  "mcap": 2634240806,
+  "price": 0.907522,
+  "vol": 66982024,
+  "c24": -7.0648,
+  "c7": -6.9391
+ },
+ "HBAR-USD": {
+  "id": "hedera-hashgraph",
+  "symbol": "HBAR",
+  "name": "Hedera",
+  "mcap": 2157902850,
+  "price": 0.0486873,
+  "vol": 52936074,
+  "c24": -4.2716,
+  "c7": -8.6545
+ },
+ "SHIB-USD": {
+  "id": "shiba-inu",
+  "symbol": "SHIB",
+  "name": "Shiba Inu",
+  "mcap": 2069088820,
+  "price": 3.51e-06,
+  "vol": 50216884,
+  "c24": -3.50116,
+  "c7": -3.3929
+ },
+ "QNT-USD": {
+  "id": "quant-network",
+  "symbol": "QNT",
+  "name": "Quant",
+  "mcap": 2001996364,
+  "price": 137.56,
+  "vol": 38465757,
+  "c24": -5.78776,
+  "c7": -5.0654
+ },
+ "AAVE-USD": {
+  "id": "aave",
+  "symbol": "AAVE",
+  "name": "Aave",
+  "mcap": 1409023859,
+  "price": 91.24,
+  "vol": 139852673,
+  "c24": -5.50493,
+  "c7": -3.7958
+ },
+ "ENA-USD": {
+  "id": "ethena",
+  "symbol": "ENA",
+  "name": "Ethena",
+  "mcap": 1338433376,
+  "price": 0.099128,
+  "vol": 209705859,
+  "c24": -5.75054,
+  "c7": -3.439
+ },
+ "ONDO-USD": {
+  "id": "ondo-finance",
+  "symbol": "ONDO",
+  "name": "Ondo",
+  "mcap": 1300736975,
+  "price": 0.267131,
+  "vol": 57312824,
+  "c24": -4.64016,
+  "c7": -6.7011
+ },
+ "HTX-USD": {
+  "id": "htx-dao",
+  "symbol": "HTX",
+  "name": "HTX DAO",
+  "mcap": 1229653266,
+  "price": 1.38e-06,
+  "vol": 71923012,
+  "c24": -0.48359,
+  "c7": -4.6389
+ },
+ "DOT-USD": {
+  "id": "polkadot",
+  "symbol": "DOT",
+  "name": "Polkadot",
+  "mcap": 1091145825,
+  "price": 0.636502,
+  "vol": 62986968,
+  "c24": -4.28589,
+  "c7": -4.5211
+ },
+ "ICP-USD": {
+  "id": "internet-computer",
+  "symbol": "ICP",
+  "name": "Internet Computer",
+  "mcap": 1071180876,
+  "price": 1.92,
+  "vol": 29487541,
+  "c24": -2.43475,
+  "c7": -4.576
+ },
+ "WLD-USD": {
+  "id": "worldcoin-wld",
+  "symbol": "WLD",
+  "name": "Worldcoin",
+  "mcap": 885374812,
+  "price": 0.232007,
+  "vol": 94490405,
+  "c24": -4.33307,
+  "c7": -4.2623
+ },
+ "ETC-USD": {
+  "id": "ethereum-classic",
+  "symbol": "ETC",
+  "name": "Ethereum Classic",
+  "mcap": 855860494,
+  "price": 5.38,
+  "vol": 20878995,
+  "c24": -5.95149,
+  "c7": -9.5414
+ },
+ "ARB-USD": {
+  "id": "arbitrum",
+  "symbol": "ARB",
+  "name": "Arbitrum",
+  "mcap": 796906415,
+  "price": 0.113893,
+  "vol": 73408344,
+  "c24": -1.90591,
+  "c7": -0.2949
+ },
+ "NIGHT-USD": {
+  "id": "midnight-3",
+  "symbol": "NIGHT",
+  "name": "Midnight",
+  "mcap": 784396463,
+  "price": 0.04723286,
+  "vol": 24742585,
+  "c24": -6.37411,
+  "c7": -2.6031
+ },
+ "KCS-USD": {
+  "id": "kucoin-shares",
+  "symbol": "KCS",
+  "name": "KuCoin",
+  "mcap": 779476650,
+  "price": 5.58,
+  "vol": 62812527,
+  "c24": -3.83783,
+  "c7": -6.6408
+ },
+ "PIEVERSE-USD": {
+  "id": "pieverse",
+  "symbol": "PIEVERSE",
+  "name": "Pieverse",
+  "mcap": 778343923,
+  "price": 2.86,
+  "vol": 76857282,
+  "c24": -9.60152,
+  "c7": -25.3646
+ },
+ "JUP-USD": {
+  "id": "jupiter-exchange-solana",
+  "symbol": "JUP",
+  "name": "Jupiter",
+  "mcap": 735194230,
+  "price": 0.221617,
+  "vol": 38831179,
+  "c24": -8.27795,
+  "c7": -3.6713
+ },
+ "ALGO-USD": {
+  "id": "algorand",
+  "symbol": "ALGO",
+  "name": "Algorand",
+  "mcap": 713756203,
+  "price": 0.078566,
+  "vol": 39189382,
+  "c24": -2.91771,
+  "c7": -1.443
+ },
+ "ATOM-USD": {
+  "id": "cosmos",
+  "symbol": "ATOM",
+  "name": "Cosmos Hub",
+  "mcap": 615092779,
+  "price": 1.13,
+  "vol": 26897687,
+  "c24": -5.1841,
+  "c7": -8.5215
+ },
+ "INJ-USD": {
+  "id": "injective-protocol",
+  "symbol": "INJ",
+  "name": "Injective",
+  "mcap": 578349144,
+  "price": 5.78,
+  "vol": 60051275,
+  "c24": -3.24831,
+  "c7": -5.1591
+ },
+ "CAKE-USD": {
+  "id": "pancakeswap-token",
+  "symbol": "CAKE",
+  "name": "PancakeSwap",
+  "mcap": 467315405,
+  "price": 1.48,
+  "vol": 31055756,
+  "c24": -5.8247,
+  "c7": -5.9339
+ },
+ "ETHFI-USD": {
+  "id": "ether-fi",
+  "symbol": "ETHFI",
+  "name": "Ether.fi",
+  "mcap": 450759693,
+  "price": 0.451755,
+  "vol": 23571275,
+  "c24": -2.26633,
+  "c7": 3.2803
+ }
+}
